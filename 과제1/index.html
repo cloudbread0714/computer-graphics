@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>Sierpinski Carpet</title>
+    <link rel="stylesheet" href="style.css">
+
+    <script id="vertex-shader" type="x-shader/x-vertex">
+attribute vec4 vPosition;
+void main()
+{
+    // 정점 위치를 그대로 출력
+    gl_Position = vPosition;
+}
+    </script>
+
+    <script id="fragment-shader" type="x-shader/x-fragment">
+precision mediump float;
+uniform vec4 color;
+void main()
+{
+    // 픽셀 색 = color
+    gl_FragColor = color;
+}
+    </script>
+
+    <script src="../Common/webgl-utils.js"></script>
+    <script src="../Common/initShaders.js"></script>
+    <script src="../Common/MV.js"></script>
+    <script src="main.js"></script>
+</head>
+<body>
+    <canvas id="gl-canvas" width="512" height="512">
+        Oops ... your browser doesn't support the HTML5 canvas element
+    </canvas>
+
+    <label>
+        분할 횟수
+        <input id="depth" type="range" min="0" max="5" step="1" value="4">
+        <output id="depth-value">4</output>
+    </label>
+
+    <label>
+        도형 색
+        <input id="color" type="color" value="#1f6feb">
+    </label>
+
+    <label>
+        배경 색
+        <input id="bg-color" type="color" value="#f4f1ea">
+    </label>
+</body>
+</html>
