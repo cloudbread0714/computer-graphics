@@ -35,7 +35,7 @@ window.onload = function init() {
     }
 
     var program = initShaders(gl, "vertex-shader", "fragment-shader");
-    if (!program) {
+    if (!program || program === -1) {
         return;
     }
     gl.useProgram(program);
@@ -62,7 +62,7 @@ window.onload = function init() {
 
     addControls();
     addCameraControls();
-    requestAnimationFrame(render);
+    requestAnimFrame(render);
 };
 
 function createAttribute(program, name, size) {
@@ -72,6 +72,10 @@ function createAttribute(program, name, size) {
     gl.vertexAttribPointer(location, size, gl.FLOAT, false, 0, 0);
     gl.enableVertexAttribArray(location);
     return buffer;
+}
+
+function degrees(value) {
+    return value * 180 / Math.PI;
 }
 
 function inputNumber(id) {
@@ -147,7 +151,8 @@ function addCameraControls() {
     }, { passive: false });
 }
 
-function render(time) {
+function render() {
+    var time = performance.now();
     // 프레임 수와 관계없이 같은 속도로 움직이도록 시간 간격 사용
     var dt = lastTime === null ? 0 : Math.min((time - lastTime) / 1000, 0.1);
     lastTime = time;
@@ -159,7 +164,7 @@ function render(time) {
     }
     resizeCanvas();
     draw();
-    requestAnimationFrame(render);
+    requestAnimFrame(render);
 }
 
 function animate(dt) {
@@ -226,12 +231,11 @@ function draw() {
     var intensity = inputNumber("intensity");
     var ambient = inputNumber("ambient");
 
-    gl.uniformMatrix4fv(locations.projectionMatrix, false, getProjection());
-    gl.uniformMatrix4fv(locations.modelViewMatrix, false, modelView);
-    // 회전과 이동뿐이므로 위쪽 3x3이 법선 행렬
-    gl.uniformMatrix3fv(locations.normalMatrix, false, upperLeft3(modelView));
+    gl.uniformMatrix4fv(locations.projectionMatrix, false, flatten(getProjection()));
+    gl.uniformMatrix4fv(locations.modelViewMatrix, false, flatten(modelView));
+    gl.uniformMatrix3fv(locations.normalMatrix, false, flatten(normalMatrix(modelView, true)));
 
-    gl.uniform3fv(locations.lightDirection, transformDirection(view, sun));
+    gl.uniform3fv(locations.lightDirection, flatten(vec3(mult(view, vec4(sun, 0.0)))));
     gl.uniform3f(locations.lightAmbient, ambient, ambient, ambient);
     gl.uniform3f(locations.lightDiffuse, intensity, intensity, intensity);
     gl.uniform3f(locations.lightSpecular, intensity, intensity, intensity);
@@ -246,7 +250,7 @@ function draw() {
 
 // 태양 방향을 지구 좌표계로 되돌리면 태양이 수직으로 비추는 위/경도
 function getSubsolarPoint(tilt, sun) {
-    var local = transformDirection(mult(rotateY(-spin), rotateZ(tilt)), sun);
+    var local = mult(mult(rotateY(-spin), rotateZ(tilt)), vec4(sun, 0.0));
     return {
         lat: degrees(Math.asin(Math.max(-1, Math.min(1, local[1])))),
         lon: degrees(Math.atan2(local[0], local[2]))
