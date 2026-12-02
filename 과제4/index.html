@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>3D Solar System Simulator</title>
+    <link rel="stylesheet" href="style.css">
+
+    <script id="vertex-shader" type="x-shader/x-vertex">
+attribute vec3 vPosition;
+attribute vec3 vNormal;
+attribute vec2 vTexCoord;
+
+uniform mat4 modelViewMatrix;
+uniform mat4 projectionMatrix;
+uniform mat3 normalMatrix;
+uniform vec4 lightPosition; // 눈 좌표계의 점광원(태양) 위치
+
+varying vec3 N, L, E;
+varying vec2 fTexCoord;
+
+void main()
+{
+    vec4 position = modelViewMatrix * vec4(vPosition, 1.0);
+    N = normalMatrix * vNormal;          // 법선도 모델-뷰 변환에 맞춰 변환
+    L = lightPosition.xyz - position.xyz; // 표면 -> 광원
+    E = -position.xyz;                    // 표면 -> 눈(원점)
+    fTexCoord = vTexCoord;
+    gl_Position = projectionMatrix * position;
+}
+    </script>
+
+    <script id="fragment-shader" type="x-shader/x-fragment">
+precision mediump float;
+
+uniform int shading;      // 0: 퐁 조명, 1: 태양(스스로 빛남), 2: 단색(궤도선), 3: 고리
+uniform bool useTexture;
+uniform sampler2D texture;
+uniform vec3 color;
+uniform float ks;
+uniform float shininess;
+
+varying vec3 N, L, E;
+varying vec2 fTexCoord;
+
+const vec3 AMBIENT = vec3(0.07);
+const vec3 LIGHT = vec3(1.0);
+
+void main()
+{
+    if (shading == 2) {
+        gl_FragColor = vec4(color, 1.0);
+        return;
+    }
+
+    vec3 material = useTexture ? texture2D(texture, fTexCoord).rgb : color;
+    vec3 n = normalize(N);
+    vec3 e = normalize(E);
+
+    if (shading == 3) {
+        // 고리: s = 안쪽(0) ~ 바깥쪽(1), 위치에 따라 밝기와 투명도를 바꿔 줄무늬를 만든다
+        float r = fTexCoord.x;
+        float alpha = mix(0.25, 0.85, smoothstep(0.0, 0.3, r));  // 안쪽 C 고리는 옅게
+        alpha *= 1.0 - 0.9 * (step(0.60, r) - step(0.68, r));    // 카시니 간극
+        alpha *= 1.0 - smoothstep(0.92, 1.0, r);                 // 바깥 가장자리
+        float bands = 0.85 + 0.15 * sin(r * 70.0) * sin(r * 23.0);
+        // 고리는 얇은 판이므로 위·아래 어느 면이든 빛을 받는 정도는 |N·L|
+        float kd = abs(dot(n, normalize(L)));
+        vec3 c = color * bands * (AMBIENT + LIGHT * (0.25 + 0.75 * kd));
+        gl_FragColor = vec4(c, alpha);
+        return;
+    }
+
+    if (shading == 1) {
+        // 조명 계산 없이 자체 색, 가장자리를 약간 어둡게 해서 원판이 아닌 구로 보이게 함
+        float limb = 0.72 + 0.28 * max(dot(n, e), 0.0);
+        gl_FragColor = vec4(material * limb * 1.15, 1.0);
+        return;
+    }
+
+    // 퐁 반사 모델: 주변광 + 난반사 + 정반사
+    vec3 l = normalize(L);
+    float kd = max(dot(l, n), 0.0);
+    vec3 r = reflect(-l, n);
+
+    vec3 ambient = AMBIENT * material;
+    vec3 diffuse = LIGHT * material * kd;
+    vec3 specular = vec3(0.0);
+    if (kd > 0.0) {
+        specular = LIGHT * ks * pow(max(dot(r, e), 0.0), shininess);
+    }
+    gl_FragColor = vec4(ambient + diffuse + specular, 1.0);
+}
+    </script>
+
+    <script src="Common/webgl-utils.js"></script>
+    <script src="Common/initShaders.js"></script>
+    <script src="Common/MV.js"></script>
+    <script src="sphere.js"></script>
+    <script src="planets.js"></script>
+    <script src="camera.js"></script>
+    <script src="controls.js"></script>
+    <script src="main.js"></script>
+</head>
+<body>
+    <canvas id="gl-canvas">
+        Oops ... your browser doesn't support the HTML5 canvas element
+    </canvas>
+
+    <section class="panel status">
+        <h1>3D 태양계 시뮬레이터</h1>
+        <dl>
+            <dt>배속</dt><dd id="speed"></dd>
+            <dt>시점</dt><dd id="target"></dd>
+            <dt>궤도선</dt><dd id="orbits"></dd>
+            <dt>FPS</dt><dd id="fps">-</dd>
+        </dl>
+    </section>
+
+    <section class="panel help">
+        <h2>조작 방법</h2>
+        <dl>
+            <dt>마우스 드래그</dt><dd>시점 회전</dd>
+            <dt>마우스 휠</dt><dd>확대 / 축소</dd>
+            <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>배속 빠르게 / 느리게</dd>
+            <dt><kbd>Space</kbd></dt><dd>일시정지 / 재개</dd>
+            <dt><kbd>R</kbd></dt><dd>시점 초기화</dd>
+            <dt><kbd>1</kbd>~<kbd>8</kbd></dt><dd>수성 ~ 해왕성 추적</dd>
+            <dt><kbd>0</kbd></dt><dd>태양 중심 시점</dd>
+            <dt><kbd>O</kbd> (영문)</dt><dd>궤도선 켜기 / 끄기</dd>
+        </dl>
+    </section>
+</body>
+</html>

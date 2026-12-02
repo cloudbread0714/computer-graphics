@@ -1,0 +1,87 @@
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: #000005;
+    color: #dfe4ee;
+    font: 13px sans-serif;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+}
+
+canvas.dragging {
+    cursor: grabbing;
+}
+
+/* 캔버스 위에 겹쳐 띄우는 안내 상자, 드래그를 막지 않도록 마우스 입력은 통과 */
+.panel {
+    position: absolute;
+    left: 12px;
+    padding: 10px 12px;
+    background: rgba(10, 14, 26, 0.72);
+    border: 1px solid rgba(150, 170, 210, 0.25);
+    border-radius: 6px;
+    pointer-events: none;
+    user-select: none;
+}
+
+.status {
+    top: 12px;
+}
+
+.help {
+    bottom: 12px;
+}
+
+h1,
+h2 {
+    margin: 0 0 8px;
+    font-size: 15px;
+}
+
+h2 {
+    font-size: 13px;
+    color: #9fb0cf;
+}
+
+dl {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 3px 14px;
+    margin: 0;
+}
+
+dt {
+    color: #9fb0cf;
+}
+
+dd {
+    margin: 0;
+}
+
+kbd {
+    display: inline-block;
+    min-width: 18px;
+    padding: 0 4px;
+    border: 1px solid #5b6a88;
+    border-radius: 3px;
+    font: 11px sans-serif; /* monospace 는 숫자 0 과 영문 O 가 비슷해 보임 */
+    text-align: center;
+}
+
+@media (max-height: 520px) {
+    .help {
+        display: none;
+    }
+}
